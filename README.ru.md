@@ -49,13 +49,14 @@
 ```bash
 ./gradlew testDebugUnitTest assembleDebug              # app.aloft.dev, рядом с настоящей установкой
 ./gradlew assembleDebug -Pdemo                         # app.aloft.demo, восемь недель тренировок и путь в разгаре
-./gradlew testDebugUnitTest -Prender --tests '*RenderArt*' && python tools/shots.py   # скриншоты и листы спрайтов
+./gradlew testDebugUnitTest -Prender --tests '*RenderArtScreens*' && python tools/shots.py   # скриншоты
 python tools/res.py                                    # строки, EN и RU
-python tools/icon.py                                   # иконка и логотип из tools/icon.png
+python tools/art.py gen && python tools/art.py cut      # картинки, нарисованные генерацией изображений Codex
+python tools/icon.py                                   # иконка и логотип
 ```
 
-Kotlin, Jetpack Compose, Room, DataStore и WorkManager. Вся графика — пиксель-арт в коде: пять духов в четырёх стадиях и четырёх кадрах, девять гостей, остров с постройками и погодой, небесная карта и костёр. Плавность анимации проверяй на release-сборке: отладочная заметно медленнее.
+Kotlin, Jetpack Compose, Room, DataStore и WorkManager. Картинки нарисованы генерацией изображений Codex в манере старинной раскрашенной гравюры, как в бестиарии волшебных существ: пять духов — юные, взрослые, великие и спящие, девять гостей, остров, постройки и подарки. Небо, облака, погода и карта рисуются в Compose. Скорость анимации оценивай на release-сборке: debug заметно медленнее.
 
 ## Лицензия
 
-[MIT](LICENSE). Шрифт: m6x11 — Daniel Linssen, кириллица — Natto Games (бесплатно с указанием авторов). Погода: [Open-Meteo.com](https://open-meteo.com) и [MET Norway](https://api.met.no) (CC BY 4.0). Модель нагрузки — общий ориентир, а не медицинский совет.
+[MIT](LICENSE). Шрифты: Nunito и Lora (SIL Open Font License). Погода: [Open-Meteo.com](https://open-meteo.com) и [MET Norway](https://api.met.no) (CC BY 4.0). Модель нагрузки — общий ориентир, а не медицинский совет.

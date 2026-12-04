@@ -54,9 +54,9 @@ abstract class ScreensBase {
         Home(c.island.state.first(), c.settings.now(), LocalDateTime.now().withHour(hour).withMinute(10), app.ru)
     }
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
+    private fun shot(name: String, theme: String = "light", content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false
-        rule.setContent { AloftTheme { Box(Modifier.fillMaxSize().background(C.bg)) { content() } } }
+        rule.setContent { AloftTheme(theme) { Box(Modifier.fillMaxSize().background(C.bg)) { content() } } }
         rule.mainClock.advanceTimeBy(2_000)
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(500)
@@ -77,6 +77,10 @@ abstract class ScreensBase {
     @Test fun spirit() = home().let { h -> shot("6-spirit") { SpiritPage(h, Element.EARTH, nav) } }
     @Test fun guest() = home().let { h -> shot("7-guest") { IsleScreen(h, nav, null); GuestDialog(h, Guest.DRIZZLE) {} } }
     @Test fun night() = home(22).let { h -> shot("8-night") { IsleScreen(h, nav, null) } }
+    @Test fun spiritsDark() = home().let { h -> shot("d2-spirits", "dark") { SpiritsScreen(h, nav) } }
+    @Test fun logDark() = home().let { h -> shot("d3-log", "dark") { LogDialog(h, {}, {}) } }
+    @Test fun mapDark() = home().let { h -> shot("d4-map", "dark") { MapScreen(h, nav) } }
+    @Test fun journalDark() = home().let { h -> shot("d5-journal", "dark") { JournalScreen(h, nav) } }
 }
 
 @Config(sdk = [34], qualifiers = "en-w411dp-h891dp-xxhdpi")

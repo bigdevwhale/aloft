@@ -1,64 +1,79 @@
-"""Writes the launcher icon as vector drawables (and docs/logo.png) from tools/icon.png.
+"""Writes the launcher icon and docs/logo.png from the Codex picture tools/art/raw/icon.png (see tools/art.py).
 
 python tools/icon.py
 
-tools/icon.png is drawn by the app's own art code (`./gradlew testDebugUnitTest -Prender --tests '*RenderArt.icon'`,
-then copied from app/build/art/icon.png): the sylph over a little island, 32×32. Each run of
-same-coloured pixels in a row becomes one rectangle in the vector path.
+The adaptive icon's background layer is the picture itself, scaled into the safe zone over its own edge colour
+with feathered edges, so any mask shape crops only sky. The foreground is empty. The monochrome layer and the
+notification icon are one smooth vector silhouette: the island with the sylph above it.
 """
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-DRAW = ROOT / "app/src/main/res/drawable"
-SRC = ROOT / "tools/icon.png"
-BG = "#FF2E5CC0"
+RES = ROOT / "app/src/main/res"
+SRC = ROOT / "tools/art/raw/icon.png"
+
+# The island and the sylph, on a 24×24 grid.
+SILHOUETTE = (
+    "M3,11.2C3,9.4 7,8 12,8C17,8 21,9.4 21,11.2C21,12.2 20.2,12.9 19,13.3"
+    "L13.3,21.4C12.7,22.3 11.3,22.3 10.7,21.4L5,13.3C3.8,12.9 3,12.2 3,11.2Z"
+    "M15.5,1.6C17.1,1.6 18.3,2.8 18.3,4.2C18.3,5.6 17.2,6.6 15.8,6.7C15,7.4 13.6,7.6 12.6,7.2"
+    "C13.4,6.9 13.6,6.3 13.4,5.7C12.9,5.3 12.7,4.8 12.7,4.2C12.7,2.8 13.9,1.6 15.5,1.6Z"
+)
 
 
-def runs(img):
-    w, h = img.size
-    out = {}
-    for y in range(h):
-        x = 0
-        while x < w:
-            r, g, b, a = img.getpixel((x, y))
-            if a < 128:
-                x += 1
-                continue
-            col = f"#FF{r:02X}{g:02X}{b:02X}"
-            start = x
-            while x < w and img.getpixel((x, y))[3] >= 128 and "#FF%02X%02X%02X" % img.getpixel((x, y))[:3] == col:
-                x += 1
-            out.setdefault(col, []).append((start, y, x - start))
-    return out
-
-
-def vector(img, scale, offset, mono=False):
-    rs = runs(img)
-    if mono:
-        rs = {"#FFFFFFFF": [r for v in rs.values() for r in v]}
-    return [
-        f'    <path android:fillColor="{col}" android:pathData="'
-        + " ".join(f"M{offset + x * scale:.2f},{offset + y * scale:.2f}h{w * scale:.2f}v{scale:.2f}h{-w * scale:.2f}z" for x, y, w in r)
-        + '" />'
-        for col, r in rs.items()
-    ]
+def vector(size_dp, viewport, path, inset=0.0):
+    scale = (viewport - 2 * inset) / 24
+    group = f'    <group android:translateX="{inset}" android:translateY="{inset}" android:scaleX="{scale:.4f}" android:scaleY="{scale:.4f}">\n'
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        f'    android:width="{size_dp}dp"\n    android:height="{size_dp}dp"\n    android:viewportWidth="{viewport}"\n    android:viewportHeight="{viewport}">\n'
+        + group + f'        <path android:fillColor="#FFFFFFFF" android:pathData="{path}" />\n    </group>\n</vector>\n'
+    )
 
 
 def main():
-    img = Image.open(SRC).convert("RGBA")
-    DRAW.mkdir(parents=True, exist_ok=True)
-    head = '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="108dp"\n    android:height="108dp"\n    android:viewportWidth="108"\n    android:viewportHeight="108">\n'
-    scale = 66 / img.size[0]
-    (DRAW / "ic_launcher_foreground.xml").write_text(head + "\n".join(vector(img, scale, 21)) + "\n</vector>\n", encoding="utf-8", newline="\n")
-    small = head.replace("108dp", "24dp").replace('"108"', f'"{img.size[0]}"')
-    (DRAW / "ic_stat_isle.xml").write_text(small + "\n".join(vector(img, 1, 0, mono=True)) + "\n</vector>\n", encoding="utf-8", newline="\n")
-    (DRAW / "ic_launcher_background.xml").write_text(head + f'    <path android:fillColor="{BG}" android:pathData="M0,0h108v108h-108z" />\n</vector>\n', encoding="utf-8", newline="\n")
-    bg = Image.new("RGBA", img.size, tuple(int(BG[i:i + 2], 16) for i in (3, 5, 7)) + (255,))
-    bg.alpha_composite(img)
+    src = Image.open(SRC).convert("RGB")
+    n = 432
+    # The edge colour, from a thin frame round the picture.
+    small = src.resize((32, 32), Image.LANCZOS)
+    edge = [small.getpixel((x, y)) for x in range(32) for y in range(32) if x in (0, 31) or y in (0, 31)]
+    bg = tuple(sum(c[i] for c in edge) // len(edge) for i in range(3))
+    layer = Image.new("RGB", (n, n), bg)
+    inner = round(n * 0.86)
+    pic = src.resize((inner, inner), Image.LANCZOS)
+    mask = Image.new("L", (inner, inner), 0)
+    pad = inner // 14
+    ImageDraw.Draw(mask).rounded_rectangle((pad, pad, inner - pad, inner - pad), radius=inner // 5, fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(pad * .7))
+    off = (n - inner) // 2
+    layer.paste(pic, (off, off), mask)
+    nodpi = RES / "drawable-nodpi"
+    nodpi.mkdir(parents=True, exist_ok=True)
+    layer.save(nodpi / "ic_launcher_art.webp", quality=92)
+
+    draw = RES / "drawable"
+    (draw / "ic_launcher_background.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n<bitmap xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:src="@drawable/ic_launcher_art"\n    android:filter="true"\n    android:gravity="fill" />\n', encoding="utf-8", newline="\n")
+    (draw / "ic_launcher_foreground.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <solid android:color="#00000000" />\n</shape>\n', encoding="utf-8", newline="\n")
+    (draw / "ic_launcher_monochrome.xml").write_text(vector(108, 108, SILHOUETTE, inset=27), encoding="utf-8", newline="\n")
+    (draw / "ic_stat_isle.xml").write_text(vector(24, 24, SILHOUETTE), encoding="utf-8", newline="\n")
+    xml = RES / "mipmap-anydpi-v26/ic_launcher.xml"
+    xml.write_text(xml.read_text(encoding="utf-8").replace("@drawable/ic_launcher_foreground\" />\n    <monochrome android:drawable=\"@drawable/ic_launcher_foreground",
+                                                           "@drawable/ic_launcher_foreground\" />\n    <monochrome android:drawable=\"@drawable/ic_launcher_monochrome"),
+                   encoding="utf-8", newline="\n")
+
+    # The logo for the README: the picture with rounded corners.
+    logo = src.resize((512, 512), Image.LANCZOS).convert("RGBA")
+    m = Image.new("L", (512, 512), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, 511, 511), radius=112, fill=255)
+    logo.putalpha(ImageChops.multiply(logo.getchannel("A"), m))
     (ROOT / "docs").mkdir(exist_ok=True)
-    bg.resize((512, 512), Image.NEAREST).save(ROOT / "docs/logo.png")
+    logo.save(ROOT / "docs/logo.png")
 
 
 if __name__ == "__main__":

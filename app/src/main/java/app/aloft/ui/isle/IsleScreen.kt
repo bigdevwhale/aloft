@@ -49,18 +49,25 @@ import app.aloft.ui.Orb
 import app.aloft.ui.Overlay
 import app.aloft.ui.Talk
 import app.aloft.ui.Words
-import app.aloft.ui.art.IslandScene
-import app.aloft.ui.art.PixelView
-import app.aloft.ui.components.Cells
 import app.aloft.ui.components.Dialog
+import app.aloft.ui.components.AButton
+import app.aloft.ui.components.Badge
+import app.aloft.ui.components.Dot
+import app.aloft.ui.components.Level
+import app.aloft.ui.art.IslandView
+import app.aloft.ui.art.skyTop
+import app.aloft.ui.theme.Radius
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import app.aloft.ui.components.Eyebrow
 import app.aloft.ui.components.GuestIcon
 import app.aloft.ui.components.Kind
 import app.aloft.ui.components.Panel
-import app.aloft.ui.components.PixelButton
 import app.aloft.ui.components.SpiritIcon
-import app.aloft.ui.components.pixelBox
-import app.aloft.ui.components.textBox
 import app.aloft.ui.theme.C
 import app.aloft.ui.theme.T
 import kotlinx.coroutines.delay
@@ -69,7 +76,6 @@ import kotlinx.coroutines.delay
 fun IsleScreen(h: Home, nav: Nav, orb: Orb?) {
     val ctx = LocalContext.current
     val c = ctx.container
-    val scene = remember(h.look, orb) { IslandScene(if (orb != null) h.look.copy(orb = orb.e, orbId = orb.id) else h.look) }
     val lines = remember(h) { Talk.lines(h) }
     var i by remember(h) { mutableIntStateOf(0) }
     var said by remember { mutableStateOf<Line?>(null) }
@@ -81,81 +87,88 @@ fun IsleScreen(h: Home, nav: Nav, orb: Orb?) {
         said = null
     }
     val line = said ?: lines.getOrNull(i % lines.size.coerceAtLeast(1))
-    var showRequests by remember { mutableStateOf(false) }
-    var showRest by remember { mutableStateOf(false) }
-    // Everything fits on one screen: the island takes whatever height is left, letterboxed if short.
-    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // On a tall screen the sky simply continues above the picture.
-        val skyTop = androidx.compose.ui.graphics.Color(IslandScene.SKY.getValue(h.look.time)[0])
-        Box(Modifier.weight(1f).fillMaxWidth().background(C.ink).padding(3.dp).background(skyTop), contentAlignment = Alignment.BottomCenter) {
-            Box {
-                PixelView(scene, Modifier.pointerInput(scene) {
-                    detectTapGestures { p ->
-                        val x = p.x / size.width * IslandScene.W
-                        val y = p.y / size.height * IslandScene.H
-                        val hit = scene.spots.entries.firstOrNull { (_, s) -> kotlin.math.abs(x - s.first) < 11 && y > s.second - 24 && y < s.second + 3 }
-                        if (hit != null) nav.push(Overlay.Spirit(hit.key)) else { said = null; i++ }
-                    }
-                }, fitHeight = true)
+    // Everything fits on one screen: the island takes whatever height is left.
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(Radius.sheet)).background(skyTop(h.look.time))) {
+            IslandView(
+                if (orb != null) h.look.copy(orb = orb.e, orbId = orb.id) else h.look, Modifier.fillMaxSize(),
+                onSpirit = { nav.push(Overlay.Spirit(it)) }, onTap = { said = null; i++ },
+            )
+            if (line != null) Row(
+                Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().clip(RoundedCornerShape(Radius.card))
+                    .background(C.card.copy(alpha = .94f)).clickable { said = null; i++ }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Dot(line.color, 8.dp, Modifier.padding(top = 6.dp))
+                Column(Modifier.padding(start = 10.dp).heightIn(min = 44.dp)) {
+                    Text(line.who, style = T.Small.copy(color = line.color, fontWeight = FontWeight.Bold), maxLines = 1)
+                    Text(line.text, style = T.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
-        if (line != null) Column(Modifier.fillMaxWidth().height(86.dp).textBox().clickable { said = null; i++ }.padding(horizontal = 14.dp, vertical = 9.dp)) {
-            Text(line.who.uppercase(), style = T.Small.copy(color = line.color), maxLines = 1)
-            Text(line.text, style = T.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (e in Element.entries) {
                 val v = h.isle.of(e)
                 Column(
-                    Modifier.weight(1f).pixelBox(C.skyDeep, bevel = null, lip = null).clickable { nav.push(Overlay.Spirit(e)) }.padding(vertical = 4.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(C.card).clickable { nav.push(Overlay.Spirit(e)) }.padding(top = 6.dp, bottom = 8.dp, start = 8.dp, end = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    SpiritIcon(e, v, scale = 1.5.dp, sleep = h.isle.mode == Mode.CALM)
-                    Text(e.word.of(h.ru), style = T.Small.copy(color = C.paper), maxLines = 1)
-                    Cells(v, C.element(e), Modifier.padding(top = 2.dp), cell = 4.dp)
+                    SpiritIcon(e, v, 40.dp, sleep = h.isle.mode == Mode.CALM)
+                    Text(e.word.of(h.ru), style = T.Small.copy(color = C.ink, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Level(v, C.element(e), Modifier.padding(top = 4.dp), height = 4.dp)
                 }
             }
         }
         val done = h.requests.count { it.done }
-        Row(Modifier.fillMaxWidth().clickable { showRequests = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (a in h.requests) Box(Modifier.padding(end = 4.dp).size(10.dp).background(if (a.done) C.gold else C.sky))
-            Text(" " + stringResource(R.string.requests_strip, done, h.requests.size), style = T.Body.copy(color = C.paper2), modifier = Modifier.weight(1f), maxLines = 1)
-            Text("›", style = T.Heading.copy(color = C.gold))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PixelButton(stringResource(R.string.log_training), { nav.push(Overlay.Log) }, Modifier.weight(1.4f), kind = Kind.RED)
-            PixelButton(stringResource(when { h.isle.mode == Mode.ANCHOR -> R.string.anchored; h.calmToday -> R.string.calm_today; else -> R.string.calm_on }), { showRest = true }, Modifier.weight(1f), kind = Kind.GHOST)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(C.card).clickable { nav.push(Overlay.Requests) }.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (a in h.requests) Dot(if (a.done) C.gold else C.soft, 10.dp, Modifier.padding(end = 5.dp))
+                Text(stringResource(R.string.requests_strip, done, h.requests.size), style = T.Body.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f).padding(start = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = C.faint)
+            }
+            AButton(stringResource(when { h.isle.mode == Mode.ANCHOR -> R.string.anchored; h.calmToday -> R.string.calm_today; else -> R.string.calm_on }), { nav.push(Overlay.Rest) }, kind = Kind.SECONDARY)
         }
     }
-    if (showRequests) Dialog(onDismiss = { showRequests = false }) {
+}
+
+@Composable
+fun RequestsDialog(h: Home, onClose: () -> Unit) {
+    Dialog(onDismiss = onClose) {
         Text(stringResource(R.string.requests_title), style = T.Title)
         for (a in h.requests) {
             val who = a.req.who
-            Panel(Modifier.fillMaxWidth(), fill = if (a.done) C.gold else C.paper) {
+            Panel(Modifier.fillMaxWidth(), fill = if (a.done) C.goldSoft else C.bg) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).background(who.element?.let { C.element(it) } ?: C.paper2))
-                    Text("  " + who.title.of(h.ru), style = T.Small.copy(color = C.ink), modifier = Modifier.weight(1f))
-                    Text(if (a.done) stringResource(R.string.req_done) else "${a.have.coerceAtMost(a.req.goal)}/${a.req.goal}", style = T.Small.copy(color = C.ink))
+                    Dot(who.element?.let { C.element(it) } ?: C.faint)
+                    Text(who.title.of(h.ru), style = T.Small.copy(color = C.ink, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f).padding(start = 8.dp))
+                    if (a.done) Badge(stringResource(R.string.req_done), C.gold) else Text("${a.have.coerceAtMost(a.req.goal)}/${a.req.goal}", style = T.Small.copy(color = C.ink, fontWeight = FontWeight.Bold))
                 }
                 Text(if (a.done) a.req.thanks.of(h.ru) else a.req.text.of(h.ru), style = T.Body)
             }
         }
         Text(stringResource(R.string.requests_hint), style = T.Small)
-        PixelButton(stringResource(R.string.close), { showRequests = false }, Modifier.fillMaxWidth(), kind = Kind.GHOST)
+        AButton(stringResource(R.string.close), onClose, Modifier.fillMaxWidth(), kind = Kind.SECONDARY)
     }
-    if (showRest) Dialog(onDismiss = { showRest = false }) {
+}
+
+@Composable
+fun RestDialog(h: Home, onClose: () -> Unit) {
+    val c = LocalContext.current.container
+    Dialog(onDismiss = onClose) {
         val anchored = h.isle.mode == Mode.ANCHOR
         Text(stringResource(R.string.rest_title), style = T.Title)
         Text(stringResource(R.string.rest_hint), style = T.Body)
-        PixelButton(stringResource(if (h.calmToday) R.string.calm_off else R.string.calm_set), { c.write { island.calm(h.today, !h.calmToday) }; showRest = false }, Modifier.fillMaxWidth())
-        PixelButton(stringResource(if (anchored) R.string.anchor_up else R.string.anchor_down), { c.write { island.anchor(!anchored) }; showRest = false }, Modifier.fillMaxWidth(), kind = Kind.GHOST)
+        AButton(stringResource(if (h.calmToday) R.string.calm_off else R.string.calm_set), { c.write { island.calm(h.today, !h.calmToday) }; onClose() }, Modifier.fillMaxWidth())
+        AButton(stringResource(if (anchored) R.string.anchor_up else R.string.anchor_down), { c.write { island.anchor(!anchored) }; onClose() }, Modifier.fillMaxWidth(), kind = Kind.SECONDARY)
     }
-    h.unread.firstOrNull()?.let { u -> Unread(h, u) }
 }
 
 /** Arrivals, new guests and thanks are told one at a time, as they happen. */
 @Composable
-private fun Unread(h: Home, u: Any) {
+fun Unread(h: Home, u: Any) {
     val c = LocalContext.current.container
     when (u) {
         is Arrival -> {
@@ -164,8 +177,8 @@ private fun Unread(h: Home, u: Any) {
                 Eyebrow(stringResource(R.string.arrived))
                 Text(st.name.of(h.ru), style = T.Title)
                 Text(st.letter.of(h.ru), style = T.Body)
-                if (st.gift.en.isNotEmpty()) Text(stringResource(R.string.gift, st.gift.of(h.ru)), style = T.Body.copy(color = C.goldDeep))
-                PixelButton(stringResource(R.string.onward), { c.write { island.read(u) } }, Modifier.fillMaxWidth())
+                if (st.gift.en.isNotEmpty()) Text(stringResource(R.string.gift, st.gift.of(h.ru)), style = T.Body.copy(color = C.goldDeep, fontWeight = FontWeight.SemiBold))
+                AButton(stringResource(R.string.onward), { c.write { island.read(u) } }, Modifier.fillMaxWidth())
             }
         }
         is Meeting -> {
@@ -173,12 +186,12 @@ private fun Unread(h: Home, u: Any) {
             Dialog(onDismiss = { c.write { island.read(u) } }) {
                 Eyebrow(stringResource(R.string.new_guest))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GuestIcon(g, true, scale = 4.dp)
-                    Text(g.title.of(h.ru), style = T.Title, modifier = Modifier.padding(start = 10.dp))
+                    GuestIcon(g, true, 88.dp)
+                    Text(g.title.of(h.ru), style = T.Title, modifier = Modifier.padding(start = 14.dp))
                 }
                 Text(g.about.of(h.ru), style = T.Body)
                 Text(stringResource(R.string.guest_when, g.whenTx.of(h.ru)), style = T.Small)
-                PixelButton(stringResource(R.string.welcome), { c.write { island.read(u) } }, Modifier.fillMaxWidth())
+                AButton(stringResource(R.string.welcome), { c.write { island.read(u) } }, Modifier.fillMaxWidth())
             }
         }
         is Thanks -> {
@@ -188,8 +201,8 @@ private fun Unread(h: Home, u: Any) {
             Dialog(onDismiss = { c.write { island.read(u) } }) {
                 Eyebrow(r.who.title.of(h.ru))
                 Text(r.thanks.of(h.ru), style = T.Say)
-                if (gift != null) Text(stringResource(R.string.gift, gift.of(h.ru)), style = T.Body.copy(color = C.goldDeep))
-                PixelButton(stringResource(R.string.ok), { c.write { island.read(u) } }, Modifier.fillMaxWidth())
+                if (gift != null) Text(stringResource(R.string.gift, gift.of(h.ru)), style = T.Body.copy(color = C.goldDeep, fontWeight = FontWeight.SemiBold))
+                AButton(stringResource(R.string.ok), { c.write { island.read(u) } }, Modifier.fillMaxWidth())
             }
         }
     }

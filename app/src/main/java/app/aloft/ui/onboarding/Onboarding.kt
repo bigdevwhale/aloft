@@ -35,13 +35,21 @@ import app.aloft.container
 import app.aloft.domain.Element
 import app.aloft.domain.Mode
 import app.aloft.ru
-import app.aloft.ui.art.IslandScene
+import app.aloft.ui.art.IslandView
 import app.aloft.ui.art.IsleLook
-import app.aloft.ui.art.PixelView
+import app.aloft.ui.theme.Radius
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import app.aloft.ui.art.TimeOfDay
 import app.aloft.ui.components.Kind
 import app.aloft.ui.components.Panel
-import app.aloft.ui.components.PixelButton
+import app.aloft.ui.components.AButton
 import app.aloft.ui.components.SpiritIcon
 import app.aloft.ui.isle.ELEMENT_HINTS
 import app.aloft.ui.settings.PlacePicker
@@ -56,54 +64,48 @@ fun Onboarding() {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var town by rememberSaveable { mutableStateOf<String?>(null) }
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val scene = remember {
-        IslandScene(IsleLook(Element.entries.associateWith { .3 }, Mode.DAY, emptySet(), emptySet(), .45, TimeOfDay.DAY))
-    }
-    Column(Modifier.fillMaxSize().background(C.bg).imePadding()) {
-        Box(Modifier.fillMaxWidth().background(C.skyDeep).statusBarsPadding().padding(16.dp)) {
-            Text(stringResource(R.string.app_title), style = T.Display.copy(color = C.gold))
+    val look = remember { IsleLook(Element.entries.associateWith { .5 }, Mode.DAY, emptySet(), emptySet(), .55, TimeOfDay.DAY) }
+    Column(Modifier.fillMaxSize().background(C.bg).statusBarsPadding().imePadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.app_title), style = T.Title, modifier = Modifier.weight(1f))
+            for (k in 0..2) Box(Modifier.padding(start = 6.dp).height(6.dp).width(if (k == page) 22.dp else 6.dp).clip(RoundedCornerShape(50)).background(if (k == page) C.accent else C.line))
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (page) {
                 0 -> {
-                    Box(Modifier.fillMaxWidth().background(C.ink).padding(3.dp)) { PixelView(scene, Modifier.fillMaxWidth()) }
-                    Panel(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.ob_1), style = T.Say)
-                        Text(stringResource(R.string.ob_1b), style = T.Body, modifier = Modifier.padding(top = 8.dp))
-                    }
+                    Box(Modifier.fillMaxWidth().aspectRatio(.9f).clip(RoundedCornerShape(Radius.sheet))) { IslandView(look, Modifier.fillMaxSize()) }
+                    Text(stringResource(R.string.ob_1), style = T.Title, modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp))
+                    Text(stringResource(R.string.ob_1b), style = T.Body.copy(color = C.muted), modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 1 -> {
-                    Panel(Modifier.fillMaxWidth()) { Text(stringResource(R.string.ob_2), style = T.Say) }
-                    for (e in Element.entries) Panel(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.ob_2), style = T.Title, modifier = Modifier.padding(horizontal = 4.dp))
+                    for (e in Element.entries) Panel(Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            SpiritIcon(e, .5, scale = 2.dp)
-                            Column(Modifier.padding(start = 10.dp)) {
-                                Text(e.spirit.of(ctx.ru), style = T.Heading.copy(color = C.elementInk(e)))
+                            Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(C.elementSoft(e)), contentAlignment = Alignment.Center) { SpiritIcon(e, .5, 56.dp) }
+                            Column(Modifier.padding(start = 14.dp)) {
+                                Text(e.spirit.of(ctx.ru), style = T.Heading)
                                 Text(ctx.getString(ELEMENT_HINTS.getValue(e)), style = T.Small)
                             }
                         }
                     }
-                    Text(stringResource(R.string.ob_2b), style = T.Body.copy(color = C.paper2))
+                    Text(stringResource(R.string.ob_2b), style = T.Body.copy(color = C.muted), modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 else -> {
-                    Panel(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.ob_3), style = T.Say)
-                        Text(stringResource(R.string.ob_3b), style = T.Small, modifier = Modifier.padding(top = 6.dp))
-                        if (town != null) Text(stringResource(R.string.place_now, town!!), style = T.Body.copy(color = C.goldDeep), modifier = Modifier.padding(top = 6.dp))
-                    }
+                    Text(stringResource(R.string.ob_3), style = T.Title, modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.ob_3b), style = T.Body.copy(color = C.muted), modifier = Modifier.padding(horizontal = 4.dp))
+                    if (town != null) Text(stringResource(R.string.place_now, town!!), style = T.Body.copy(color = C.accent, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 4.dp))
                     PlacePicker(ctx.ru) { p -> town = p.name; c.write { settings.update { it.copy(place = p, wxAt = 0) }; refreshWeather(force = true) } }
                 }
             }
         }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (page > 0) PixelButton(stringResource(R.string.back), { page-- }, kind = Kind.GHOST)
-            Box(Modifier.weight(1f))
-            PixelButton(stringResource(when { page == 2 && town == null -> R.string.skip_start; page == 2 -> R.string.ob_start; else -> R.string.next }), {
+            if (page > 0) AButton(stringResource(R.string.back), { page-- }, Modifier.weight(1f), kind = Kind.SECONDARY)
+            AButton(stringResource(when { page == 2 && town == null -> R.string.skip_start; page == 2 -> R.string.ob_start; else -> R.string.next }), {
                 if (page < 2) page++ else {
                     if (Build.VERSION.SDK_INT >= 33) runCatching { notify.launch(Manifest.permission.POST_NOTIFICATIONS) }
                     c.write { settings.update { it.copy(onboarded = true, seasonStart = System.currentTimeMillis()) } }
                 }
-            }, kind = if (page == 2) Kind.RED else Kind.GREEN)
+            }, Modifier.weight(if (page > 0) 1.6f else 1f))
         }
     }
 }

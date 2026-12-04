@@ -29,6 +29,8 @@ data class Settings(
     /** A quiet Sunday-evening note that the council of the elements has met. */
     val notify: Boolean = true,
     val notifiedDay: Long = -1,
+    /** The look: "system" follows the phone, or "light", or "dark". */
+    val theme: String = "system",
 )
 
 class SettingsStore(context: Context) {
@@ -49,6 +51,7 @@ class SettingsStore(context: Context) {
             seasonStart = this[SEASON_START] ?: 0,
             notify = this[NOTIFY] ?: true,
             notifiedDay = this[NOTIFIED] ?: -1,
+            theme = this[THEME] ?: "system",
         )
     }
 
@@ -71,6 +74,7 @@ class SettingsStore(context: Context) {
             it[SEASON_START] = s.seasonStart
             it[NOTIFY] = s.notify
             it[NOTIFIED] = s.notifiedDay
+            it[THEME] = s.theme
         }
     }
 
@@ -87,5 +91,6 @@ class SettingsStore(context: Context) {
         val SEASON_START = longPreferencesKey("season_start")
         val NOTIFY = booleanPreferencesKey("notify")
         val NOTIFIED = longPreferencesKey("notified")
+        val THEME = stringPreferencesKey("theme")
     }
 }

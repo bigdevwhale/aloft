@@ -27,13 +27,20 @@ import app.aloft.ui.Nav
 import app.aloft.ui.Overlay
 import app.aloft.ui.Talk
 import app.aloft.ui.Words
-import app.aloft.ui.art.ChartScene
-import app.aloft.ui.art.PixelView
+import app.aloft.ui.art.ChartView
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import app.aloft.ui.components.Bar
 import app.aloft.ui.components.Dialog
 import app.aloft.ui.components.Eyebrow
 import app.aloft.ui.components.Panel
-import app.aloft.ui.components.PixelButton
+import app.aloft.ui.components.AButton
 import app.aloft.ui.theme.C
 import app.aloft.ui.theme.T
 
@@ -41,26 +48,29 @@ import app.aloft.ui.theme.T
 @Composable
 fun MapScreen(h: Home, nav: Nav) {
     val ctx = LocalContext.current
-    val scene = remember(h.season, h.dist) { ChartScene(h.route, h.dist, h.season) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.fillMaxWidth().background(C.ink).padding(3.dp)) { PixelView(scene, Modifier.fillMaxWidth()) }
-        Panel(Modifier.fillMaxWidth()) {
-            Eyebrow(stringResource(R.string.season_n, h.season + 1))
-            val last = h.route.last()
-            Text(stringResource(R.string.route_to, last.to.of(h.ru)), style = T.Heading)
-            Bar((h.dist.toFloat() / last.at).coerceIn(0f, 1f), C.gold, Modifier.padding(vertical = 6.dp))
-            Text(stringResource(R.string.route_done, Talk.versts(h.dist, h.ru), Talk.versts(last.at, h.ru)), style = T.Small)
-            h.next?.let { Text(stringResource(R.string.route_next, it.to.of(h.ru), Talk.versts(it.at - h.dist, h.ru)), style = T.Body) }
-            Text(stringResource(R.string.route_hint), style = T.Small, modifier = Modifier.padding(top = 4.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Panel(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+            ChartView(h.route, h.dist, Modifier.fillMaxWidth())
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Eyebrow(stringResource(R.string.season_n, h.season + 1))
+                val last = h.route.last()
+                Text(stringResource(R.string.route_to, last.to.of(h.ru)), style = T.Title, modifier = Modifier.padding(top = 2.dp))
+                Bar((h.dist.toFloat() / last.at).coerceIn(0f, 1f), C.accent, Modifier.padding(vertical = 10.dp))
+                Text(stringResource(R.string.route_done, Talk.versts(h.dist, h.ru), Talk.versts(last.at, h.ru)), style = T.Small)
+                h.next?.let { Text(stringResource(R.string.route_next, it.to.of(h.ru), Talk.versts(it.at - h.dist, h.ru)), style = T.Body.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(top = 6.dp)) }
+                Text(stringResource(R.string.route_hint), style = T.Small, modifier = Modifier.padding(top = 6.dp))
+            }
         }
         h.route.forEachIndexed { i, st ->
             val reached = st.at <= h.dist
             val arrival = h.g.arrivals.firstOrNull { it.season == h.season && it.stop == i }
-            Panel(Modifier.fillMaxWidth(), fill = if (reached) C.paper else C.paper2, onClick = if (reached) ({ nav.push(Overlay.Letter(h.season, i)) }) else null) {
+            Panel(Modifier.fillMaxWidth(), onClick = if (reached) ({ nav.push(Overlay.Letter(h.season, i)) }) else null, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("$i", style = T.Heading.copy(color = if (reached) C.goldDeep else C.muted), modifier = Modifier.width(26.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(st.name.of(h.ru), style = T.Body.copy(color = if (reached) C.ink else C.muted))
+                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(50)).background(if (reached) C.accent else C.soft), contentAlignment = Alignment.Center) {
+                        Text("$i", style = T.Small.copy(color = if (reached) C.onAccent else C.muted, fontWeight = FontWeight.Bold))
+                    }
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(st.name.of(h.ru), style = T.Body.copy(color = if (reached) C.ink else C.muted, fontWeight = FontWeight.SemiBold))
                         Text(
                             when {
                                 arrival != null -> stringResource(R.string.stop_reached, Words.day(ctx, app.aloft.data.Island.day(arrival.at), h.today))
@@ -70,12 +80,12 @@ fun MapScreen(h: Home, nav: Nav) {
                             style = T.Small,
                         )
                     }
-                    if (reached) Text("›", style = T.Heading.copy(color = C.goldDeep))
-                    else Box(Modifier.size(10.dp).background(C.paper))
+                    if (reached) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = C.faint)
+                    else Icon(Icons.Rounded.Lock, null, tint = C.line, modifier = Modifier.size(18.dp))
                 }
             }
         }
-        if (h.season > 0) Text(stringResource(R.string.seasons_past, h.season), style = T.Small.copy(color = C.faint), modifier = Modifier.padding(bottom = 12.dp))
+        if (h.season > 0) Text(stringResource(R.string.seasons_past, h.season), style = T.Small, modifier = Modifier.padding(bottom = 12.dp, start = 4.dp))
     }
 }
 
@@ -86,7 +96,7 @@ fun LetterDialog(h: Home, season: Int, stop: Int, onClose: () -> Unit) {
     Dialog(onDismiss = onClose) {
         Text(st.name.of(h.ru), style = T.Title)
         Text(st.letter.of(h.ru), style = T.Body)
-        if (st.gift.en.isNotEmpty()) Text(stringResource(R.string.gift, st.gift.of(h.ru)), style = T.Body.copy(color = C.goldDeep))
-        PixelButton(stringResource(R.string.close), onClose, Modifier.fillMaxWidth())
+        if (st.gift.en.isNotEmpty()) Text(stringResource(R.string.gift, st.gift.of(h.ru)), style = T.Body.copy(color = C.goldDeep, fontWeight = FontWeight.SemiBold))
+        AButton(stringResource(R.string.close), onClose, Modifier.fillMaxWidth())
     }
 }

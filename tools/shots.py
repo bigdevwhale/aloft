@@ -18,7 +18,7 @@ def main():
     for lang in ("en", "ru"):
         out = ROOT / f"docs/screenshots/{lang}"
         out.mkdir(parents=True, exist_ok=True)
-        for f in sorted((ROOT / f"app/build/art/screens-{lang}").glob("*.png")):
+        for f in sorted((ROOT / f"app/build/art/screens-{lang}").glob("[0-9]-*.png")):
             im = Image.open(f).convert("RGB")
             im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
             im.save(out / f"{f.stem}.jpg", quality=86, optimize=True)

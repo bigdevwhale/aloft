@@ -49,13 +49,14 @@ No account, no ads, no analytics. The log stays on the phone. The only network r
 ```bash
 ./gradlew testDebugUnitTest assembleDebug              # app.aloft.dev, next to a real install
 ./gradlew assembleDebug -Pdemo                         # app.aloft.demo, eight weeks of training and a voyage under way
-./gradlew testDebugUnitTest -Prender --tests '*RenderArt*' && python tools/shots.py   # screenshots and sprite sheets
+./gradlew testDebugUnitTest -Prender --tests '*RenderArtScreens*' && python tools/shots.py   # screenshots
 python tools/res.py                                    # the string resources, EN and RU
-python tools/icon.py                                   # the launcher icon and the logo, from tools/icon.png
+python tools/art.py gen && python tools/art.py cut      # the pictures, drawn with Codex image generation
+python tools/icon.py                                   # the launcher icon and the logo
 ```
 
-Built with Kotlin, Jetpack Compose, Room, DataStore and WorkManager. Every picture is pixel art drawn in code: the five spirits in four stages and four frames, nine guests, the island with its buildings and weather, the sky chart and the campfire. Judge animation speed on a release build; debug builds are much slower.
+Built with Kotlin, Jetpack Compose, Room, DataStore and WorkManager. The pictures are drawn with Codex image generation in the manner of an old hand-coloured engraving, as in a bestiary of magical creatures: the five spirits young, grown, great and asleep, nine guests, the island, its buildings and keepsakes. The sky, the clouds, the weather and the chart are painted in Compose. Judge animation speed on a release build; debug builds are much slower.
 
 ## License
 
-[MIT](LICENSE). Font: m6x11 by Daniel Linssen, Cyrillic by Natto Games (free with attribution). Weather: [Open-Meteo.com](https://open-meteo.com) and [MET Norway](https://api.met.no) (CC BY 4.0). The load model is a general guide, not medical advice.
+[MIT](LICENSE). Fonts: Nunito and Lora (SIL Open Font License). Weather: [Open-Meteo.com](https://open-meteo.com) and [MET Norway](https://api.met.no) (CC BY 4.0). The load model is a general guide, not medical advice.

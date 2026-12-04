@@ -1,8 +1,10 @@
 package app.aloft.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -14,198 +16,144 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import app.aloft.ui.art.Buf
-import app.aloft.ui.art.toBitmap
 import app.aloft.ui.theme.C
+import app.aloft.ui.theme.Radius
 import app.aloft.ui.theme.T
-import kotlin.math.roundToInt
 
-/** One "UI pixel": outlines, bevels and notched corners come in multiples of it. */
-val PX: Dp = 2.dp
+private val CardShape = RoundedCornerShape(Radius.card)
 
-/** A pixel box: a dark outline with notched corners, a fill, a light bevel on top and a darker lip below. */
-fun Modifier.pixelBox(fill: Color, outline: Color = C.ink, bevel: Color? = Color.White.copy(alpha = .45f), lip: Color? = Color(0x30141A36), pressed: Boolean = false): Modifier = drawBehind {
-    val p = PX.toPx()
-    val w = size.width
-    val h = size.height
-    drawRect(outline, Offset(p, 0f), Size(w - 2 * p, h))
-    drawRect(outline, Offset(0f, p), Size(w, h - 2 * p))
-    drawRect(fill, Offset(2 * p, p), Size(w - 4 * p, h - 2 * p))
-    drawRect(fill, Offset(p, 2 * p), Size(w - 2 * p, h - 4 * p))
-    if (!pressed) {
-        bevel?.let { drawRect(it, Offset(2 * p, p), Size(w - 4 * p, p)) }
-        lip?.let { drawRect(it, Offset(2 * p, h - 3 * p), Size(w - 4 * p, 2 * p)) }
-    }
+/** A soft press: things shrink a little under the finger. */
+@Composable
+private fun pressScale(interaction: MutableInteractionSource, enabled: Boolean = true): Float {
+    val pressed by interaction.collectIsPressedAsState()
+    return animateFloatAsState(if (pressed && enabled) .97f else 1f, label = "press").value
 }
 
-/** The old handheld text box: an ink frame, a cream gap, a thin inner frame. */
-fun Modifier.textBox(fill: Color = C.paper): Modifier = drawBehind {
-    val p = PX.toPx()
-    val w = size.width
-    val h = size.height
-    drawRect(C.ink, Offset(p, 0f), Size(w - 2 * p, h))
-    drawRect(C.ink, Offset(0f, p), Size(w, h - 2 * p))
-    drawRect(fill, Offset(p, p), Size(w - 2 * p, h - 2 * p))
-    drawRect(C.frame, Offset(3 * p, 3 * p), Size(w - 6 * p, h - 6 * p))
-    drawRect(fill, Offset(4 * p, 4 * p), Size(w - 8 * p, h - 8 * p))
-}
-
+/** A white card with rounded corners; tappable when [onClick] is given. */
 @Composable
 fun Panel(
     modifier: Modifier = Modifier,
-    fill: Color = C.paper,
+    fill: Color = C.card,
     onClick: (() -> Unit)? = null,
-    padding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val s = pressScale(interaction, onClick != null)
     Column(
         modifier
-            .pixelBox(fill, pressed = pressed && onClick != null)
+            .scale(s)
+            .clip(CardShape)
+            .background(fill)
             .then(if (onClick != null) Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
     )
 }
 
-/** A text box with words in it, as the spirit speaks. */
+/** What a spirit says, in a quiet card. */
 @Composable
 fun Says(text: String, modifier: Modifier = Modifier, style: TextStyle = T.Say) {
-    Box(modifier.fillMaxWidth().textBox().padding(horizontal = 16.dp, vertical = 14.dp)) { Text(text, style = style) }
+    Box(modifier.fillMaxWidth().clip(CardShape).background(C.card).padding(horizontal = 18.dp, vertical = 16.dp)) { Text(text, style = style) }
 }
 
-enum class Kind { GREEN, RED, GHOST, GOLD }
+enum class Kind { PRIMARY, SECONDARY, DANGER }
 
 @Composable
-fun PixelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: Kind = Kind.GREEN, enabled: Boolean = true) {
-    val (fill, ink, lip) = when (kind) {
-        Kind.GREEN -> Triple(C.gold, C.ink, C.goldDeep)
-        Kind.RED -> Triple(C.red, C.paper, C.redDeep)
-        Kind.GHOST -> Triple(C.paper, C.ink, C.paper2)
-        Kind.GOLD -> Triple(C.gold, C.ink, C.goldDeep)
+fun AButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: Kind = Kind.PRIMARY, enabled: Boolean = true) {
+    val (fill, ink) = when (kind) {
+        Kind.PRIMARY -> C.accent to C.onAccent
+        Kind.SECONDARY -> C.accentSoft to C.accent
+        Kind.DANGER -> C.redSoft to C.red
     }
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val a = if (enabled) 1f else .4f
+    val s = pressScale(interaction, enabled)
     Box(
         modifier
-            .offset { IntOffset(0, if (pressed) PX.roundToPx() else 0) }
-            .pixelBox(fill.copy(alpha = a), C.ink, Color.White.copy(alpha = .35f * a), lip, pressed)
+            .scale(s)
+            .defaultMinSize(minHeight = 52.dp)
+            .clip(RoundedCornerShape(Radius.button))
+            .background(if (enabled) fill else C.soft)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = T.Button.copy(color = ink.copy(alpha = a)), textAlign = TextAlign.Center, maxLines = 1)
+        Text(text, style = T.Button.copy(color = if (enabled) ink else C.faint), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** A ▶ menu of choices, the handheld way. Disabled rows are greyed out with a note. */
+/** A round icon-sized button, for − and +. */
 @Composable
-fun Menu(items: List<MenuItem>, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        for (it in items) {
-            Row(
-                Modifier.fillMaxWidth().clickable(enabled = it.enabled, onClick = it.onClick).padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(if (it.selected) "▶" else " ", style = T.Small.copy(color = C.ink), modifier = Modifier.width(18.dp))
-                Text(it.text, style = T.Heading.copy(color = if (it.enabled) C.ink else C.faint), modifier = Modifier.weight(1f, fill = false))
-                if (it.note.isNotEmpty()) Text("  " + it.note, style = T.Small)
-            }
-        }
-    }
-}
-
-data class MenuItem(val text: String, val note: String = "", val enabled: Boolean = true, val selected: Boolean = false, val onClick: () -> Unit)
-
-/** An HP-style bar with an optional target band. */
-@Composable
-fun Bar(fraction: Float, color: Color, modifier: Modifier = Modifier, band: ClosedFloatingPointRange<Float>? = null, tick: Float? = null) {
+fun RoundButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable BoxScope.() -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val s = pressScale(interaction, enabled)
     Box(
-        modifier.fillMaxWidth().height(14.dp).drawBehind {
-            val p = PX.toPx()
-            drawRect(C.ink)
-            drawRect(C.paper, Offset(p, p), Size(size.width - 2 * p, size.height - 2 * p))
-            val inner = size.width - 2 * p
-            drawRect(color, Offset(p, p), Size(inner * fraction.coerceIn(0f, 1f), size.height - 2 * p))
-            drawRect(Color(0x30000000), Offset(p, size.height - 3 * p), Size(inner * fraction.coerceIn(0f, 1f), 2 * p))
-            band?.let {
-                val x0 = p + inner * it.start.coerceIn(0f, 1f)
-                val x1 = p + inner * it.endInclusive.coerceIn(0f, 1f)
-                var x = x0
-                while (x < x1) { drawRect(Color(0x30202818), Offset(x, p), Size(p, size.height - 2 * p)); x += 2 * p }
-                drawRect(C.ink, Offset(x0, 0f), Size(p, size.height)); drawRect(C.ink, Offset(x1 - p, 0f), Size(p, size.height))
-            }
-            tick?.let { drawRect(C.red, Offset(p + inner * it - p / 2, 0f), Size(p, size.height)) }
-        },
+        Modifier.scale(s).size(44.dp).clip(RoundedCornerShape(50)).background(if (enabled) C.accentSoft else C.soft)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center, content = content,
     )
+}
+
+/** A thin rounded bar, with an optional target band. */
+@Composable
+fun Bar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 8.dp) {
+    val f by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "bar")
+    Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50)).background(C.soft)) {
+        if (f > 0f) Box(Modifier.fillMaxWidth(f).height(height).clip(RoundedCornerShape(50)).background(color))
+    }
 }
 
 @Composable
 fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = C.muted) =
     Text(text.uppercase(), style = T.Eyebrow.copy(color = color), modifier = modifier)
 
-/** A still pixel picture scaled with hard pixels, [scale] dp per art pixel. */
-@Composable
-fun BufImage(buf: Buf, modifier: Modifier = Modifier, scale: Dp = 2.dp) {
-    val image = remember(buf) { buf.toBitmap().asImageBitmap() }
-    Canvas(modifier.size(scale * buf.w, scale * buf.h)) {
-        drawImage(image, srcOffset = IntOffset.Zero, srcSize = IntSize(buf.w, buf.h), dstOffset = IntOffset.Zero,
-            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.None)
-    }
-}
-
-/** A night-blue title bar with a back arrow. */
+/** A plain title bar with a back arrow. */
 @Composable
 fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().background(C.sky).statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(20.dp)) {
-                val p = size.width / 10
-                for (i in 0 until 5) {
-                    drawRect(C.paper, Offset((1 + i) * p, (5 - i) * p - p / 2), Size(p * 2, p))
-                    drawRect(C.paper, Offset((1 + i) * p, (4 + i) * p + p / 2), Size(p * 2, p))
-                }
-            }
+    Row(modifier.fillMaxWidth().background(C.bg).statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(50)).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = C.ink)
         }
         Spacer(Modifier.width(4.dp))
-        Text(title.uppercase(), style = T.Title.copy(color = C.gold), modifier = Modifier.weight(1f), maxLines = 1)
+        Text(title, style = T.Title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         action?.invoke()
     }
 }
@@ -214,60 +162,86 @@ fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, act
 @Composable
 fun Page(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(C.page).clickable(remember { MutableInteractionSource() }, null) {}.imePadding()) {
+    Column(Modifier.fillMaxSize().background(C.bg).clickable(remember { MutableInteractionSource() }, null) {}.imePadding()) {
         TopBar(title, onBack, action = action)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp).navigationBarsPadding(),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 16.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
     }
 }
 
-/** A handheld text box at the bottom of the screen over a dim layer; tap outside to close. */
+/** A sheet rising from the bottom over a dim layer; tap outside or back to close. */
 @Composable
 fun Dialog(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onDismiss)
-    Box(Modifier.fillMaxSize().background(Color(0xB0080A1C)).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss).imePadding(), contentAlignment = Alignment.BottomCenter) {
+    val enter = remember { androidx.compose.animation.core.Animatable(if (app.aloft.ui.art.Art.still) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .85f, stiffness = 420f)) }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer { alpha = enter.value.coerceIn(0f, 1f) }.background(C.p.scrim)
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss).imePadding(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         Column(
-            Modifier.fillMaxWidth().widthIn(max = 520.dp).navigationBarsPadding().padding(10.dp).padding(bottom = 14.dp)
-                .textBox().clickable(remember { MutableInteractionSource() }, null) {}.padding(horizontal = 18.dp, vertical = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            content = content,
-        )
+            Modifier.fillMaxWidth().widthIn(max = 560.dp)
+                .graphicsLayer { translationY = (1f - enter.value) * size.height }
+                .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
+                .background(C.card)
+                .clickable(remember { MutableInteractionSource() }, null) {}
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp).padding(top = 10.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).width(36.dp).height(4.dp).clip(RoundedCornerShape(50)).background(C.line))
+            content()
+        }
     }
 }
 
-/** A plain pixel text field. */
+/** A rounded text field. */
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, style: TextStyle = T.Body, single: Boolean = true) {
-    BasicTextField(value, onChange, modifier.fillMaxWidth().pixelBox(C.paper), textStyle = style, singleLine = single, cursorBrush = SolidColor(C.ink),
+    BasicTextField(
+        value, onChange,
+        modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.button)).background(C.soft),
+        textStyle = style, singleLine = single, cursorBrush = SolidColor(C.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        decorationBox = { inner -> Box(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) { if (value.isEmpty()) Text(hint, style = style.copy(color = C.faint)); inner() } })
+        decorationBox = { inner -> Box(Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) { if (value.isEmpty()) Text(hint, style = style.copy(color = C.faint)); inner() } },
+    )
 }
 
-/** − n + */
+/** − value + */
 @Composable
-fun Stepper(value: Int, onChange: (Int) -> Unit, range: IntRange) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PixelButton("−", { onChange((value - 1).coerceIn(range)) }, kind = Kind.GHOST, enabled = value > range.first)
-        Text(value.toString(), style = T.Number, modifier = Modifier.widthIn(min = 40.dp), textAlign = TextAlign.Center)
-        PixelButton("+", { onChange((value + 1).coerceIn(range)) }, kind = Kind.GHOST, enabled = value < range.last)
+fun Stepper(text: String, onMinus: () -> Unit, onPlus: () -> Unit, canMinus: Boolean = true, canPlus: Boolean = true) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        RoundButton(onMinus, canMinus) { Icon(Icons.Rounded.Remove, null, tint = if (canMinus) C.accent else C.faint) }
+        Text(text, style = T.Number, modifier = Modifier.widthIn(min = 72.dp), textAlign = TextAlign.Center)
+        RoundButton(onPlus, canPlus) { Icon(Icons.Rounded.Add, null, tint = if (canPlus) C.accent else C.faint) }
     }
 }
 
-/** A coloured badge, like «ВОЗДУХ». */
+/** A small coloured pill, like «air». */
 @Composable
-fun Badge(text: String, color: Color) {
-    Text(text.uppercase(), style = T.Small.copy(color = C.paper), modifier = Modifier.pixelBox(color, bevel = null, lip = null).padding(horizontal = 8.dp, vertical = 3.dp))
+fun Badge(text: String, color: Color, ink: Color = C.ink) {
+    Text(text, style = T.Small.copy(color = ink), modifier = Modifier.clip(RoundedCornerShape(50)).background(color).padding(horizontal = 10.dp, vertical = 3.dp))
 }
 
-/** A choice chip that stays pressed when on. */
+/** A choice chip, filled when on. */
 @Composable
-fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Text(text, style = T.Body.copy(color = if (on) C.paper else C.ink), maxLines = 1,
-        modifier = modifier.pixelBox(if (on) C.ink else C.paper, pressed = on).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp))
+fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, dot: Color? = null) {
+    val bg by animateColorAsState(if (on) C.accent else C.card, label = "chip")
+    val ink = if (on) C.onAccent else C.ink
+    Row(
+        modifier.defaultMinSize(minHeight = 40.dp).clip(RoundedCornerShape(Radius.chip)).background(bg)
+            .then(if (on) Modifier else Modifier.border(1.dp, C.line, RoundedCornerShape(Radius.chip)))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (dot != null) Box(Modifier.padding(end = 7.dp).size(8.dp).clip(RoundedCornerShape(50)).background(if (on) C.onAccent else dot))
+        Text(text, style = T.Body.copy(color = ink, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = 1)
+    }
 }
 
 @Composable
@@ -277,3 +251,49 @@ fun Gap(h: Dp = 8.dp) = Spacer(Modifier.height(h))
 @Composable
 fun Centered(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) =
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center, content = content)
+
+/** A small round dot of colour. */
+@Composable
+fun Dot(color: Color, size: Dp = 10.dp, modifier: Modifier = Modifier) =
+    Box(modifier.size(size).clip(RoundedCornerShape(50)).background(color))
+
+/** A row of numbers 1..[n] to pick one from, as how hard a training felt; the scale warms from cool to hot. */
+@Composable
+fun Scale(value: Int, n: Int = 10, onPick: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (i in 1..n) {
+            val on = i == value
+            val heat = heat(i, n)
+            val bg by animateColorAsState(if (on) heat else if (i < value) heat.copy(alpha = .22f) else C.card, label = "scale")
+            Box(
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(bg)
+                    .then(if (on || i < value) Modifier else Modifier.border(1.dp, C.line, RoundedCornerShape(10.dp)))
+                    .clickable { onPick(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("$i", style = T.Body.copy(color = if (on) Color.White else C.ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+            }
+        }
+    }
+}
+
+/** How hard, as a colour: cool blue for an easy walk, hot coral for an all-out effort. */
+fun heat(i: Int, n: Int = 10): Color = androidx.compose.ui.graphics.lerp(Color(0xFF7FB2F0), Color(0xFFF07A5A), ((i - 1f) / (n - 1)).coerceIn(0f, 1f))
+
+/** A number with what it counts under it. */
+@Composable
+fun Stat(value: String, label: String, modifier: Modifier = Modifier, color: Color = C.ink) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(C.soft.copy(alpha = if (C.dark) .7f else .55f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(value, style = T.Number.copy(color = color), maxLines = 1)
+        Text(label, style = T.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A small effort pill, coloured by how hard. */
+@Composable
+fun Effort(rpe: Int, modifier: Modifier = Modifier) {
+    val c = heat(rpe)
+    Text("$rpe", style = T.Small.copy(color = if (C.dark) c else androidx.compose.ui.graphics.lerp(c, Color.Black, .35f), fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+        textAlign = TextAlign.Center,
+        modifier = modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = .2f)).widthIn(min = 30.dp).padding(horizontal = 8.dp, vertical = 3.dp))
+}

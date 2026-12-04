@@ -12,3 +12,6 @@
 *.keystore
 *.jks
 /design
+
+# Codex generations: raw pictures and style trials stay local; the cut WebPs are in res/drawable-nodpi
+tools/art/

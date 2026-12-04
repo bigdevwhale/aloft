@@ -6,6 +6,29 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.1.0] - 2026-12-04
+
+A new look.
+
+### Changed
+- Every picture is redrawn with Codex image generation in the manner of an old hand-coloured engraving: the five spirits young, grown, great and asleep, nine guests, the island, its buildings and keepsakes. No more pixel art.
+- The sky, the clouds, the weather, the voyage chart and the campfire are painted smoothly, at any screen size.
+- A calm, minimal interface: parchment and cream cards, a book serif for titles, plain type for reading, rounded buttons, sheets that rise from below, a 1–10 effort scale and a minutes stepper.
+
+### Added
+- A light and a dark theme, or as the phone has it: Settings → Theme.
+- A new bottom bar: four little engravings (an island, a compass, a book, a spirit lantern) that wake up in colour when chosen, a gold mark sliding under them, and a gold medallion in the middle that logs a training from any screen.
+- Logging is quicker: pick the spirit first and only its kinds show; what you did lately is one tap away; weather and time are folded away; the button always stays at the bottom.
+- The journal shows the week as numbers and a small chart in the spirits' colours, and the trainings as a card a day.
+- The spirit that needs you most leads the spirits page; the others sit in a grid.
+
+<!-- tg
+Остров перерисован: вместо пиксель-арта — раскрашенные гравюры, как в старинном бестиарии.
+Новое нижнее меню с гравюрами и золотой кнопкой записи, запись тренировки в пару касаний.
+Появились светлая и тёмная темы: Настройки → Тема.
+Небо, облака и погода теперь плавные на любом экране.
+-->
+
 ## [1.0.0] - 2026-10-28
 
 The island casts off.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window">#1A2450</color>
-    <color name="gold">#F0C048</color>
-    <color name="icon_bg">#2E5CC0</color>
+    <color name="window">#F4EFE4</color>
+    <color name="accent">#34477F</color>
+    <color name="icon_bg">#4F86E8</color>
 </resources>

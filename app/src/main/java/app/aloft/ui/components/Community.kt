@@ -6,7 +6,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,23 +50,25 @@ fun CommunityLinks() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.community_text), style = T.Small)
         for ((icon, label, sub, url) in listOf(
-            Link("🐞", R.string.community_bug, R.string.community_bug_sub, Community.BUG),
-            Link("💡", R.string.community_idea, R.string.community_idea_sub, Community.IDEA),
-            Link("🔔", R.string.community_follow, R.string.community_follow_sub, Community.FOLLOW),
-            Link("💬", R.string.community_chat, R.string.community_chat_sub, Community.CHAT),
+            Link(Icons.Rounded.BugReport, R.string.community_bug, R.string.community_bug_sub, Community.BUG),
+            Link(Icons.Rounded.Lightbulb, R.string.community_idea, R.string.community_idea_sub, Community.IDEA),
+            Link(Icons.Rounded.NotificationsActive, R.string.community_follow, R.string.community_follow_sub, Community.FOLLOW),
+            Link(Icons.AutoMirrored.Rounded.Chat, R.string.community_chat, R.string.community_chat_sub, Community.CHAT),
         )) {
-            Panel(Modifier.fillMaxWidth(), onClick = { open(url) }) {
+            Panel(Modifier.fillMaxWidth(), onClick = { open(url) }, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(icon, style = T.Heading, modifier = Modifier.width(34.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(label), style = T.Body)
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(C.accentSoft), contentAlignment = Alignment.Center) {
+                        Icon(icon, null, tint = C.accent, modifier = Modifier.size(22.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(stringResource(label), style = T.Body.copy(fontWeight = FontWeight.SemiBold))
                         Text(stringResource(sub), style = T.Small)
                     }
-                    Text("›", style = T.Heading.copy(color = C.red))
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = C.faint)
                 }
             }
         }
     }
 }
 
-private data class Link(val icon: String, val label: Int, val sub: Int, val url: String)
+private data class Link(val icon: ImageVector, val label: Int, val sub: Int, val url: String)
